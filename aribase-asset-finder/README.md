@@ -21,14 +21,16 @@ Your files stay on your computer. The page is blocked from sending anything (`co
 - **Code:** languages, lines, and the git history (years, commits, people, reviews).
 - **Documents, audio and spreadsheets:** how many, from when, hours of WAV and M4A sound, and rows in CSV and Excel files.
 
-It leaves out stock files, AI-made files and contact lists. It warns about passwords and keys, short or missing git history, commits marked as written with AI tools, and open-source projects that are not yours.
+Inside a code project it counts video, sound, documents, Excel files, design files and photos of 4 megapixels or more. Smaller pictures, screenshots, notes and CSV files are taken to be part of the code.
+
+It leaves out stock files, AI-made files and contact lists. It warns about passwords and keys, short or missing git history, commits marked as written with AI tools, and projects with an open-source licence, because you can only license the parts your team wrote.
 
 ## Limits
 
 - It cannot tell who owns the work. You answer that, and the client contract often decides it.
 - It spots AI-made files by their name or by marks inside them. Many tools leave no mark, and editing can remove it.
 - Files kept only in the cloud (Google Drive, OneDrive, Dropbox) are downloaded while it reads them.
-- Dates for documents and design files are the day the file was last changed.
+- Dates for documents and design files are the day the file was last changed. In a git project they are left out, because git gives every file the day it was copied.
 - The questions and amounts match Aribase's form as it was on 29 December 2026. If the form changes, update `AMOUNTS` and `questions` in `index.html`.
 - It cannot see chats, emails or support tickets, which Aribase also takes.
 

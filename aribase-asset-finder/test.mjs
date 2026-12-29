@@ -160,6 +160,28 @@ test('pictures inside a code project are part of the code, not photography', asy
   assert.doesNotMatch(text, /image/);
 });
 
+test('work kept inside a code project counts, the pictures and notes of its pages do not', async () => {
+  commits('inside/Studio', daily(40, '2024-01-01'));
+  put('inside/Studio/public/hero.png', png(1920, 1080));
+  put('inside/Studio/README.md', '# Studio\n');
+  jpeg('inside/Studio/public/team.jpg', '1200x800', '2024:03:02 09:30:00');
+  put('inside/Studio/test/rows.csv', 'a,b\n1,2\n');
+  put('inside/Studio/vitest.config.mts', 'export default {};\n');
+  put('inside/Studio/server.key', '-----BEGIN ' + 'PRIVATE KEY-----\n');
+  video('inside/Studio/ads/spot.mp4', { seconds: 1800, size: '1920x1080', shot: '2024-03-01T10:00:00Z' });
+  put('inside/Studio/docs/screenshot.png', png(3000, 2000));
+  jpeg('inside/Studio/ads/photo.jpg', '3000x2000', '2024:03:02 09:30:00');
+  put('inside/Studio/ads/layers.psd', 'x');
+  put('inside/Studio/proposal.pdf', 'x');
+  const page = await scan('inside');
+  assert.match(await says(page, 'Studio'), /30 minutes of video, 1 image, 1 design file, 1 document, 40 commits, 1 line of code/);
+  assert.match(await says(page, 'Studio'), /1 file seems to hold passwords or keys: server\.key/);
+  await answer(page, 'Studio', OURS);
+  const text = await form(page);
+  assert.match(text, /Video: 1 file, 30 minutes, March 2024/);
+  assert.doesNotMatch(text, new RegExp(String(new Date().getFullYear())), 'the day a repo was copied is not the day its files were made');
+});
+
 test('downloaded and generated folders are not counted as your code', async () => {
   put('deps/Shop site/package.json', '{}');
   put('deps/Shop site/src/app.js', 'one\ntwo\nthree\n');
@@ -281,6 +303,24 @@ test('a repo that looks like someone else’s open-source project is called out'
   assert.match(await says(await scan('oss'), 'Framework'), /open-source project/);
 });
 
+test('a copied open-source project is called out when its history is gone', async () => {
+  const mit = 'MIT License\n\nCopyright (c) 2024 Toolbox Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy';
+  commits('copied/Studio', daily(40, '2025-01-01'));
+  put('copied/Studio/LICENSE', mit);
+  put('copied/Theme/package.json', '{}');
+  put('copied/Theme/license.txt', mit);
+  put('copied/Theme/index.js', 'x\n');
+  put('copied/Shop/composer.json', '{}');
+  put('copied/Shop/index.php', 'x\n');
+  put('copied/Shop/COPYING', 'GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\nCopyright (C) 2007 Free Software Foundation, Inc.');
+  put('copied/Own/package.json', '{}');
+  put('copied/Own/index.js', 'x\n');
+  const page = await scan('copied');
+  for (const name of ['Studio', 'Theme']) assert.match(await says(page, name), /open-source licence \(MIT, “Copyright \(c\) 2024 Toolbox Contributors”\)\. If someone else started it, you can only license the parts your team wrote/);
+  assert.match(await says(page, 'Shop'), /open-source licence \(GPL\)/, 'the foundation wrote the licence, not the project');
+  assert.doesNotMatch(await says(page, 'Own'), /open-source/);
+});
+
 test('a short history is called out as weak', async () => {
   commits('young/App', daily(12, '2026-01-01'));
   assert.match(await says(await scan('young'), 'App'), /short history: 12 commits/i);
@@ -347,6 +387,14 @@ test('a password or key in the code is named by file and never shown', async () 
   await answer(page, 'App', OURS);
   const all = await page.content();
   assert.ok(!all.includes(SECRET) && !all.includes('hunter2'));
+});
+
+test('a picture stored as text in the code is not taken for a key', async () => {
+  const picture = `/9j/4AAQSkZJRgABAQ/EAA${'AAECAwQF'.repeat(9)}`, token = 'EAA' + 'GmZBx9Qk'.repeat(9);
+  put('avatar/App/package.json', '{}');
+  put('avatar/App/src/avatar.ts', `export const avatar = '${picture}';\n`);
+  put('avatar/App/src/ads.ts', `export const token = '${token}';\n`);
+  assert.match(await says(await scan('avatar'), 'App'), /1 file seems to hold passwords or keys: src\/ads\.ts\./);
 });
 
 test('a list of people’s contact details is called out and left out', async () => {

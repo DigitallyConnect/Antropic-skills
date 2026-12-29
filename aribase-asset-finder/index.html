@@ -174,6 +174,8 @@ for (const [name, list] of Object.entries({
   CSS: 'css scss sass less', Vue: 'vue', Svelte: 'svelte', SQL: 'sql', Shell: 'sh', Lua: 'lua', R: 'r', Scala: 'scala',
   Elixir: 'ex exs', Liquid: 'liquid', Solidity: 'sol',
 })) for (const type of list.split(' ')) LANG[type] = name;
+// Inside a code project these are notes, test tables, keys, TypeScript and screenshots, not documents, spreadsheets, slides, footage and photos.
+const PART = /^(txt|md|csv|tsv|key|mts|png|gif|webp|bmp|avif)$/;
 const PAPER = { pdf: 'PDF', doc: 'Word file', docx: 'Word file', odt: 'Word file', rtf: 'Word file', pages: 'Word file', ppt: 'presentation', pptx: 'presentation', odp: 'presentation', key: 'presentation', txt: 'text file', md: 'text file' };
 
 // Files that show a folder is a code project.
@@ -196,7 +198,7 @@ const AI_COMMIT = /noreply@anthropic\.com|cursoragent@cursor\.com|@openai\.com|[
 const BOT = /\[bot\]|dependabot|renovate|github-actions/i;
 const REVIEWED = /^merge pull request #\d|\(#\d+\)|^merged pr \d|see merge request|\(pull request #\d|\b(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?) #\d/im;
 
-const KEYS = [/\bAKIA[0-9A-Z]{16}\b/, /\bgh[pousr]_\w{36}/, /\bgithub_pat_\w{40}/, /\bAIza[\w-]{35}/, /\bxox[abprs]-[\w-]{10}/, /\b[sr]k_live_\w{20}/, /\bsk-[\w-]{32}/, /\bEAA[A-Za-z0-9]{60}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
+const KEYS = [/\bAKIA[0-9A-Z]{16}\b/, /\bgh[pousr]_\w{36}/, /\bgithub_pat_\w{40}/, /\bAIza[\w-]{35}/, /\bxox[abprs]-[\w-]{10}/, /\b[sr]k_live_\w{20}/, /\bsk-[\w-]{32}/, /\bEAA(?!A)[A-Za-z0-9]{60}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 const SETTING = /^[ \t]*(export )?\w*(key|secret|token|pass|pwd|credential|dsn|database_url)\w*[ \t]*=[ \t]*["']?[^\s"'#]/im;
 const PLAIN = /^(json|ya?ml|ini|conf|cfg|toml|xml|properties|pem|key|txt)$/;
 const LICENCES = [['MIT', /permission is hereby granted, free of charge/i], ['Apache', /apache license/i], ['GPL', /gnu (affero |lesser )?general public license/i], ['BSD', /redistribution and use in source and binary forms/i], ['Mozilla', /mozilla public license/i]];
@@ -401,8 +403,8 @@ async function openPack(idxFile, packFile, other) {
   return { find, read };
 }
 
-async function history(entry, beside) {
-  const r = { commits: 0, people: 0, ai: 0, reviewed: 0, from: 0, to: 0, shallow: false, broken: false, licence: '' };
+async function history(entry) {
+  const r = { commits: 0, people: 0, ai: 0, reviewed: 0, from: 0, to: 0, shallow: false, broken: false };
   const kept = new Map;
   const at = async path => {
     let e = entry, key = '';
@@ -415,9 +417,6 @@ async function history(entry, beside) {
   };
   const load = async path => { const e = await at(path); return e?.file ? bytes(await e.file()) : new Uint8Array; };
   try {
-    const note = beside.find(e => e.file && /^(licen[sc]e|copying)(\.(md|txt))?$/i.test(e.name));
-    if (note) { const s = text(await bytes(await note.file(), 0, 4096)); r.licence = LICENCES.find(l => l[1].test(s))?.[0] ?? ''; }
-
     const tips = new Map;
     for (const m of text(await load('packed-refs')).matchAll(/^([0-9a-f]{40}) (refs\/(?:heads|remotes)\/.+)$/gm)) tips.set(m[2], m[1]);
     const loose = async (e, path) => {
@@ -469,10 +468,18 @@ async function history(entry, beside) {
 
 /* ---------- going through the folder ---------- */
 
+// The open-source licence kept beside a project, and its line saying who wrote the project.
+async function openLicence(entries) {
+  const e = entries.find(e => e.file && /^(licen[sc]e|copying)(\.(md|txt))?$/i.test(e.name));
+  if (!e) return null;
+  const s = text(await bytes(await e.file(), 0, 4096)), kind = LICENCES.find(l => l[1].test(s))?.[0];
+  return kind ? { kind, by: /^[ \t]*(copyright\b(?!.*free software foundation).*\b(19|20)\d\d\b.*)$/im.exec(s)?.[1].trim().slice(0, 90) ?? '' } : null;
+}
+
 let halt = false, tell = () => {};
 
 const project = name => ({ name, files: 0, unread: 0, when: {}, video: { n: 0, secs: 0, hd: 0, uhd: 0, unknown: 0 }, edits: 0, captions: 0, audio: { n: 0, secs: 0, unknown: 0 },
-  image: { n: 0, raw: 0, big: 0, unknown: 0, detailed: 0, sizes: {} }, design: 0, papers: {}, sheets: 0, rows: 0, code: {}, repos: [], stock: [], made: [], keys: [], people: [] });
+  image: { n: 0, raw: 0, big: 0, unknown: 0, detailed: 0, sizes: {} }, design: 0, papers: {}, sheets: 0, rows: 0, code: {}, licence: null, repos: [], stock: [], made: [], keys: [], people: [] });
 
 const each = async (list, fn) => {
   const queue = list.values();
@@ -484,8 +491,9 @@ async function walk(dir, path, p, inCode) {
   let entries;
   try { entries = await dir.list(); } catch { p.unread++; return; }
   const code = inCode || entries.some(e => CODE_ROOT.test(e.name)), git = entries.find(e => e.name === '.git' && e.dir);
+  if (code && !inCode) p.licence ??= await openLicence(entries).catch(() => null);
   if (git) {
-    const r = await history(git, entries);
+    const r = await history(git);
     p.repos.push(r);
     date(p, 'code', r.from); date(p, 'code', r.to);
   }
@@ -501,26 +509,27 @@ async function take(entry, path, p, code) {
     p.files++; tell();
     const table = /^(csv|tsv|vcf|sql)$/.test(type) ? text(await bytes(f, 0, 5 << 20)) : '';
     if (isPeople(table)) return void p.people.push(name);
-    if (code || LANG[type]) return await takeCode(f, name, type, p, code);
-    const kind = KIND[type];
+    const kind = KIND[type], info = /^(image|raw|design)$/.test(kind) ? await picture(f, type) : {};
+    const small = kind === 'image' && !(info.size && info.size[0] * info.size[1] >= 4e6); // most likely a picture on the project's own pages
+    if (LANG[type] || code && (!kind || small || PART.test(type))) return await takeCode(f, name, type, p, code);
     if (!kind) return;
+    const day = code && p.repos.length ? 0 : f.lastModified; // git gives every file the day the project was copied
     if (kind === 'sheet') {
       const book = type === 'xlsx' && f.size < 50 << 20 ? await cells(f) : '', tags = tag => book.split(tag).length - 1;
       if (isPeople(book)) return void p.people.push(name);
       p.sheets++; // the first row of each table holds its headings
       p.rows += book ? Math.max(0, tags(/<row[ >]/) - tags('<sheetData')) : Math.round(Math.max(0, rowsIn(table) - 1) * Math.max(1, f.size / (5 << 20)));
-      return date(p, 'sheet', f.lastModified);
+      return date(p, 'sheet', day);
     }
     if (kind === 'caption') return void p.captions++;
     if (kind === 'document') {
       if (type === 'txt' && isPeople(text(await bytes(f, 0, 5 << 20)))) return void p.people.push(name);
-      p.papers[PAPER[type]] = (p.papers[PAPER[type]] ?? 0) + 1; return date(p, 'document', f.lastModified);
+      p.papers[PAPER[type]] = (p.papers[PAPER[type]] ?? 0) + 1; return date(p, 'document', day);
     }
     if (STOCK.test(name)) return void p.stock.push(name);
     if (AI_NAME.test(name)) return void p.made.push(name);
     let when = 0;
     if (kind === 'image' || kind === 'raw' || kind === 'design') {
-      const info = await picture(f, type);
       if (info.ai) return void p.made.push(name);
       when = info.date;
       if (kind === 'design') p.design++; else {
@@ -530,7 +539,7 @@ async function take(entry, path, p, code) {
         if (info.size) {
           const size = info.size.sort((a, b) => b - a).join(' × ');
           p.image.sizes[size] = (p.image.sizes[size] ?? 0) + 1;
-          if (info.size[0] * info.size[1] >= 4e6) p.image.big++;
+          if (!small) p.image.big++;
         }
       }
     } else if (kind === 'video') {
@@ -546,7 +555,7 @@ async function take(entry, path, p, code) {
       p.audio.n++; p.audio.secs += info.secs;
       if (!info.secs) p.audio.unknown++;
     } else p.edits++;
-    date(p, { raw: 'image', design: 'image', edit: 'video' }[kind] ?? kind, when || f.lastModified);
+    date(p, { raw: 'image', design: 'image', edit: 'video' }[kind] ?? kind, when || day);
   } catch { p.unread++; }
 }
 
@@ -601,8 +610,8 @@ const flagged = p => p.stock.n + p.made.n + p.people.n + p.keys.n;
 function notes(p) {
   const some = f => f.some.join(', ') + (f.n > f.some.length ? ` and ${num(f.n - f.some.length)} more` : '');
   const out = [], commits = repos(p, 'commits'), ai = repos(p, 'ai'), days = p.when.code ? (p.when.code[1] - p.when.code[0]) / 864e5 : 0;
-  const open = p.repos.find(r => r.licence && r.people >= 10);
-  if (open) out.push(`This looks like someone else’s open-source project (${open.licence} licence, ${num(open.people)} people). You can only license the parts your team wrote.`);
+  const crowd = Math.max(0, ...p.repos.map(r => r.people)), { kind, by } = p.licence ?? {};
+  if (kind) out.push((crowd >= 10 ? `This looks like someone else’s open-source project (${kind} licence, ${num(crowd)} people). You` : `This has an open-source licence (${kind}${by && `, “${by}”`}). If someone else started it, you`) + ' can only license the parts your team wrote.');
   if (p.keys.n) out.push(`${count(p.keys.n, 'file seems', 'files seem')} to hold passwords or keys: ${some(p.keys)}. Change those keys, and don’t send these files.`);
   if (p.people.n) out.push(`${count(p.people.n, 'contact list')} left out: ${some(p.people)}. These hold people’s personal details.`);
   if (p.stock.n) out.push(`${count(p.stock.n, 'stock file')} left out: ${some(p.stock)}. The stock library owns the rights.`);
@@ -729,7 +738,7 @@ function describe(list, rights) { // for the box “What do you hold?”, which 
 /* ---------- the example shown before the first scan ---------- */
 
 const day = s => Date.parse(s), like = (name, parts) => ({ ...project(name), stock: { n: 0, some: [] }, made: { n: 0, some: [] }, keys: { n: 0, some: [] }, people: { n: 0, some: [] }, ...parts });
-const repo = parts => ({ commits: 0, people: 0, ai: 0, reviewed: 0, from: 0, to: 0, shallow: false, broken: false, licence: '', ...parts });
+const repo = parts => ({ commits: 0, people: 0, ai: 0, reviewed: 0, from: 0, to: 0, shallow: false, broken: false, ...parts });
 const EXAMPLE = {
   rights: { 'Studio shoots': 'own', 'Booking app': 'own', 'Harbour Café launch': 'agreed', 'Northside Dental ads': 'ask', 'Theme starter': 'no' },
   projects: [
@@ -742,7 +751,7 @@ const EXAMPLE = {
       image: { n: 140, raw: 0, big: 96, unknown: 0, detailed: 96, sizes: { '5472 × 3648': 96, '1080 × 1080': 44 } }, design: 86, video: { n: 12, secs: 2160, hd: 2160, uhd: 0, unknown: 0 }, sheets: 12, rows: 4300, made: { n: 31, some: ['midjourney_smile_01.png', 'midjourney_smile_02.png', 'posters/ai-generated-3.png'] } }),
     like('Studio shoots', { when: { video: [day('2018-06-02'), day('2026-12-05')], image: [day('2018-06-02'), day('2026-12-05')] }, video: { n: 214, secs: 40320, hd: 40320, uhd: 21960, unknown: 0 }, edits: 31, captions: 18,
       image: { n: 2310, raw: 1960, big: 350, unknown: 0, detailed: 2310, sizes: { '6000 × 4000': 310, '8256 × 5504': 40 } } }),
-    like('Theme starter', { when: { code: [day('2019-01-10'), day('2025-08-01')] }, code: { PHP: 22400, JavaScript: 8800 }, repos: [repo({ commits: 2140, people: 148, reviewed: 610, licence: 'MIT' })] }),
+    like('Theme starter', { when: { code: [day('2019-01-10'), day('2025-08-01')] }, code: { PHP: 22400, JavaScript: 8800 }, licence: { kind: 'MIT', by: '' }, repos: [repo({ commits: 2140, people: 148, reviewed: 610 })] }),
   ],
 };
 
@@ -786,7 +795,7 @@ function tally() {
 const status = (state, line) => { $('status').dataset.state = state; $('status').setAttribute('aria-busy', state === 'busy'); $('status').textContent = line; };
 const shown = () => now.top ? now.line : 'Example results from a made-up agency. Choose your folder to see your own.';
 // Kept in this browser tab only, so a refresh does not lose the scan.
-const keep = () => { try { sessionStorage.setItem('asset-finder-2', JSON.stringify(now)); } catch { /* private window or too big: nothing to keep */ } };
+const keep = () => { try { sessionStorage.setItem('asset-finder-3', JSON.stringify(now)); } catch { /* private window or too big: nothing to keep */ } };
 
 async function run(top) {
   halt = false;
@@ -831,7 +840,7 @@ $('copy').addEventListener('click', async () => {
   setTimeout(() => { $('copy').textContent = 'Copy the description'; }, 2500);
 });
 
-try { now = JSON.parse(sessionStorage.getItem('asset-finder-2')) ?? now; } catch { /* nothing kept */ }
+try { now = JSON.parse(sessionStorage.getItem('asset-finder-3')) ?? now; } catch { /* nothing kept */ }
 draw();
 status(now.top ? 'done' : 'example', shown());
 }

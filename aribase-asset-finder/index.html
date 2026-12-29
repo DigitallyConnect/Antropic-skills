@@ -28,6 +28,7 @@ button,select{font:inherit;color:inherit;min-height:44px;border:1px solid curren
 button{padding:0 20px;background:none;cursor:pointer;font-weight:500}
 button.main{background:var(--mark);border-color:var(--mark);color:#101113}
 button:hover{text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.45;cursor:default;text-decoration:none}
 :focus-visible{outline:3px solid var(--mark);outline-offset:3px}
 
 .top{padding-bottom:clamp(24px,3vw,40px)}
@@ -39,7 +40,7 @@ button:hover{text-decoration:underline;text-underline-offset:3px}
 .board{padding-top:0}
 #status{padding-block:12px;border-top:3px solid var(--ink);color:var(--soft)}
 #ready{text-wrap:balance;font-size:clamp(22px,2.7vw,32px);line-height:1.2;letter-spacing:-.01em;font-weight:500;padding-block:8px 28px;max-width:30ch}
-#ready small{display:block;margin-top:8px;font-size:16px;line-height:1.5;font-weight:400;letter-spacing:0;color:var(--soft)}
+#ready small{display:block;text-wrap:wrap;margin-top:8px;font-size:16px;line-height:1.5;font-weight:400;letter-spacing:0;color:var(--soft)}
 
 /* The scale: one tick per quarter, a longer one per year. */
 #scale{position:relative;height:44px;border-bottom:1px solid var(--ink);
@@ -65,9 +66,18 @@ button:hover{text-decoration:underline;text-underline-offset:3px}
 
 .slab{background:var(--slab);color:var(--on)}
 .slab p{margin-top:10px;max-width:66ch;color:var(--onsoft)}
-#answers{margin-block:24px;padding-block:20px;border-block:1px solid #4a4e55;font:inherit;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.slab .act{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;color:var(--on)}
-.tips ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:24px clamp(24px,4vw,48px);margin-top:24px;list-style:none}
+#picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:36px clamp(28px,4vw,56px);margin-block:32px 44px}
+#picks:empty{display:none}
+#picks dl{margin:10px 0 0;border-bottom:1px solid #4a4e55}
+#picks dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:9px 0;border-top:1px solid #4a4e55;font-size:15px;line-height:1.4}
+#picks dt{color:var(--onsoft)}
+#picks dd{margin:0;font-weight:500}
+#picks small{display:block;font-size:14px;font-weight:400;color:var(--onsoft)}
+#picks .you::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--mark)}
+#answers{max-width:80ch;margin-block:20px 0;padding-block:18px;border-block:1px solid #4a4e55;font:inherit;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#room{margin-top:12px;font-size:15px}
+.slab .act{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;color:var(--on)}
+.tips ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px clamp(24px,4vw,48px);margin-top:24px;list-style:none}
 .tips li{border-top:3px solid var(--ink);padding-top:12px}
 .tips h3{margin-bottom:6px}
 footer{padding:0 var(--side) 40px;color:var(--soft);font-size:15px}
@@ -107,18 +117,26 @@ footer p{max-width:90ch}
 
 <section class="band slab" aria-labelledby="form">
   <h2 id="form">Your answers for Aribase’s form</h2>
-  <p>Built only from projects you marked as yours or agreed. Fill in the parts in [brackets], which only you know. Check the dates too: for documents and design files they are the day the file was last changed.</p>
-  <pre id="answers" tabindex="0" aria-labelledby="form"></pre>
-  <div class="act"><button id="copy" class="main">Copy the answers</button><a href="https://aribase.com/sell" target="_blank" rel="noopener">Open Aribase’s form</a></div>
+  <p>Built only from projects you marked as yours or agreed. <span id="how">Tick these kinds of work on the form and give these answers. The ones marked in orange are for you to answer.</span></p>
+  <div id="picks"></div>
+  <div id="hold">
+    <h3 id="paste">Paste this under “What do you hold?”</h3>
+    <p>Replace the parts in [brackets] with your own words. Check the dates too: for documents and design files they are the day the file was last changed.</p>
+  </div>
+  <pre id="answers" tabindex="0" role="group" aria-labelledby="paste"></pre>
+  <p id="room"></p>
+  <div class="act"><button id="copy" class="main">Copy the description</button><a href="https://aribase.com/sell" target="_blank" rel="noopener">Open Aribase’s form</a></div>
 </section>
 
 <section class="band tips" aria-labelledby="first">
   <h2 id="first">Before you submit</h2>
   <ul>
     <li><h3>Check the client contract</h3>Many contracts give the client the finished work. If yours does, get their yes in writing first.</li>
-    <li><h3>Get releases for people</h3>Aribase asks whether you hold releases for people who can be recognised in photos.</li>
-    <li><h3>Leave the originals alone</h3>Aribase says tidying up first, such as squashing commits, lowers what the work is worth.</li>
-    <li><h3>Keep AI-made work out</h3>OpenAI’s and Anthropic’s terms bar using their output to train competing AI models, and AI labs are the buyers here.</li>
+    <li><h3>Tick the ownership box only if it is true</h3>The form ends with a box saying you own the work or may license it. Under Aribase’s terms, you cover the costs if that turns out to be wrong.</li>
+    <li><h3>Get releases for people</h3>Aribase asks whether you hold signed releases from people seen in photos and video, and from voices you recorded.</li>
+    <li><h3>Leave the originals alone</h3>Aribase says tidying destroys value. Don’t squash commits, re-encode video or delete old messages first.</li>
+    <li><h3>Keep AI-made work out</h3>Aribase says AI labs license real work made by people. OpenAI’s and Anthropic’s terms also bar using their output to train competing AI models.</li>
+    <li><h3>Think of chats and emails too</h3>Aribase also takes years of chats, emails and support tickets. This page can’t see those. If you may share them, tick “Workflows &amp; Conversations” yourself.</li>
   </ul>
 </section>
 </main>
@@ -148,6 +166,7 @@ for (const [kind, list] of Object.entries({
   design: 'psd psb ai eps indd idml fig sketch xd afdesign afphoto afpub cdr',
   document: 'pdf doc docx odt rtf pages ppt pptx odp key txt md',
   sheet: 'csv tsv xlsx xls ods numbers',
+  caption: 'srt vtt sbv ass ttml scc',
 })) for (const type of list.split(' ')) KIND[type] = kind;
 for (const [name, list] of Object.entries({
   JavaScript: 'js mjs cjs jsx', TypeScript: 'ts tsx', PHP: 'php', Python: 'py', Ruby: 'rb', Java: 'java', Kotlin: 'kt',
@@ -155,7 +174,7 @@ for (const [name, list] of Object.entries({
   CSS: 'css scss sass less', Vue: 'vue', Svelte: 'svelte', SQL: 'sql', Shell: 'sh', Lua: 'lua', R: 'r', Scala: 'scala',
   Elixir: 'ex exs', Liquid: 'liquid', Solidity: 'sol',
 })) for (const type of list.split(' ')) LANG[type] = name;
-const PAPER = { pdf: 'PDF', doc: 'Word', docx: 'Word', odt: 'Word', rtf: 'Word', pages: 'Word', ppt: 'presentation', pptx: 'presentation', odp: 'presentation', key: 'presentation', txt: 'text', md: 'text' };
+const PAPER = { pdf: 'PDF', doc: 'Word file', docx: 'Word file', odt: 'Word file', rtf: 'Word file', pages: 'Word file', ppt: 'presentation', pptx: 'presentation', odp: 'presentation', key: 'presentation', txt: 'text file', md: 'text file' };
 
 // Files that show a folder is a code project.
 const CODE_ROOT = /^(\.git|package\.json|composer\.json|pubspec\.yaml|pyproject\.toml|requirements\.txt|setup\.py|manage\.py|artisan|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|Gemfile|wp-config(-sample)?\.php|.+\.(sln|csproj|xcodeproj))$/;
@@ -170,6 +189,8 @@ const STOCK = word('shutterstock|istock(photo)?|getty[ _-]?images|adobe[ _-]?sto
 const AI_NAME = word('midjourney|dall[ ._-]?e|chatgpt[ _-]image|gemini[ _-]generated|firefly_|leonardo[ _-]?ai|stable[ _-]?diffusion|sdxl|comfyui|ideogram|runway[ _-]?ml|heygen|synthesia|elevenlabs|suno|udio|dreamina|seedream|seedance|hailuo|kling[ _-]?(ai|\d)|ai[ _-]generated');
 // Marks that AI tools write inside the file: content credentials (C2PA), China's labelling rule, Stable Diffusion, ComfyUI, Midjourney.
 const AI_INSIDE = /[^a-zA-Z]trainedAlgorithmicMedia|ContentProducer|Steps: \d+, Sampler: |"class_type"|Job ID: [0-9a-f]{8}-/;
+// Captions and keywords that photo software writes inside an image.
+const WORDED = /<dc:(subject|description)>|8BIM\x04\x04[^]{0,4000}?\x1c\x02[\x19\x78]/;
 // Matched on addresses and tool lines, not first names, so a teammate called Claude is not counted.
 const AI_COMMIT = /noreply@anthropic\.com|cursoragent@cursor\.com|@openai\.com|[+<]copilot@|@aider\.chat|\(aider\)|amp@ampcode\.com|(devin-ai-integration|copilot-swe-agent|gemini-code-assist|google-labs-jules|lovable-dev|gpt-engineer-app|openhands-agent|v0)\[bot\]|generated (with|by) \[?(claude code|codex|cursor|copilot|gemini|aider|lovable|bolt\.new|v0|devin)\b/i;
 const BOT = /\[bot\]|dependabot|renovate|github-actions/i;
@@ -216,9 +237,9 @@ async function inflate(b, format = 'deflate') {
   return new Uint8Array(await new Response(z.readable).arrayBuffer());
 }
 
-// Width, height, date taken and AI marks, from the first part of an image file.
+// Width, height, date taken, captions and AI marks, from the first part of an image file.
 async function picture(f, type) {
-  const b = await bytes(f, 0, 131072), v = view(b), s = latin(b), out = { size: 0, date: 0, ai: AI_INSIDE.test(s) };
+  const b = await bytes(f, 0, 131072), v = view(b), s = latin(b), out = { size: 0, date: 0, worded: WORDED.test(s), ai: AI_INSIDE.test(s) };
   const dates = [...s.matchAll(/\b((?:19|20)\d\d):([01]\d):([0-3]\d) \d\d:\d\d:\d\d/g)].map(m => Date.UTC(m[1], m[2] - 1, m[3], 12)).filter(real);
   if (dates.length) out.date = Math.min(...dates);
   if (!out.ai && s.includes('c2pa')) out.ai = AI_INSIDE.test(latin(await bytes(f, 0, 1 << 20))); // credentials can hold a preview picture first
@@ -230,6 +251,10 @@ async function picture(f, type) {
       if (form === 'VP8X') out.size = [(v.getUint32(24, true) & 0xffffff) + 1, (v.getUint32(26, true) >>> 8) + 1];
       if (form === 'VP8 ') out.size = [v.getUint16(26, true) & 0x3fff, v.getUint16(28, true) & 0x3fff];
       if (form === 'VP8L') out.size = [(n & 0x3fff) + 1, (n >>> 14 & 0x3fff) + 1];
+    }
+    if (type === 'heic' || type === 'avif') for (const m of s.matchAll(/ispe\0{4}/g)) { // tiles and thumbnails are listed too, the photo is the largest
+      const size = [v.getUint32(m.index + 8), v.getUint32(m.index + 12)];
+      if (!out.size || size[0] * size[1] > out.size[0] * out.size[1]) out.size = size;
     }
     if (type === 'jpg' || type === 'jpeg') for (let i = 2; b[i] === 0xff; i += 2 + v.getUint16(i + 2)) {
       const m = b[i + 1];
@@ -287,7 +312,7 @@ async function sound(f) {
   return 0;
 }
 
-// An .xlsx file is a zip. This pulls the text out of its cells.
+// An .xlsx file is a zip. This pulls out its rows and the text in its cells.
 async function cells(f) {
   const from = Math.max(0, f.size - 65558), tail = await bytes(f, from), at = latin(tail).lastIndexOf('PK\5\6');
   if (at < 0) return '';
@@ -307,6 +332,7 @@ async function cells(f) {
 
 // Twenty different addresses or phone numbers make a file a list of people.
 const isPeople = s => [/[\w.+-]+@[\w-]+\.[\w.-]+/g, /\+\d[\d ().-]{7,}\d/g].some(p => new Set(s.match(p)).size >= 20);
+const rowsIn = s => s ? s.split('\n').length - s.endsWith('\n') : 0;
 const real = t => t > 631152000000 && t < Date.now() + 864e5; // after 1990 and not in the future
 
 /* ---------- reading git history, straight from the .git folder ---------- */
@@ -445,8 +471,8 @@ async function history(entry, beside) {
 
 let halt = false, tell = () => {};
 
-const project = name => ({ name, files: 0, unread: 0, when: {}, video: { n: 0, secs: 0, uhd: 0, unknown: 0 }, edits: 0, audio: { n: 0, secs: 0, unknown: 0 },
-  image: { n: 0, raw: 0, big: 0, sizes: {} }, design: 0, papers: {}, sheets: 0, code: {}, repos: [], stock: [], made: [], keys: [], people: [] });
+const project = name => ({ name, files: 0, unread: 0, when: {}, video: { n: 0, secs: 0, hd: 0, uhd: 0, unknown: 0 }, edits: 0, captions: 0, audio: { n: 0, secs: 0, unknown: 0 },
+  image: { n: 0, raw: 0, big: 0, unknown: 0, detailed: 0, sizes: {} }, design: 0, papers: {}, sheets: 0, rows: 0, code: {}, repos: [], stock: [], made: [], keys: [], people: [] });
 
 const each = async (list, fn) => {
   const queue = list.values();
@@ -473,14 +499,19 @@ async function take(entry, path, p, code) {
   try {
     const f = await entry.file(), name = path + f.name, type = /\.([^.]+)$/.exec(f.name)?.[1].toLowerCase() ?? '';
     p.files++; tell();
-    if (/^(csv|tsv|vcf|sql)$/.test(type) && isPeople(text(await bytes(f, 0, 5 << 20)))) return void p.people.push(name);
+    const table = /^(csv|tsv|vcf|sql)$/.test(type) ? text(await bytes(f, 0, 5 << 20)) : '';
+    if (isPeople(table)) return void p.people.push(name);
     if (code || LANG[type]) return await takeCode(f, name, type, p, code);
     const kind = KIND[type];
     if (!kind) return;
     if (kind === 'sheet') {
-      if (type === 'xlsx' && f.size < 50 << 20 && isPeople(await cells(f))) return void p.people.push(name);
-      p.sheets++; return date(p, 'sheet', f.lastModified);
+      const book = type === 'xlsx' && f.size < 50 << 20 ? await cells(f) : '', tags = tag => book.split(tag).length - 1;
+      if (isPeople(book)) return void p.people.push(name);
+      p.sheets++; // the first row of each table holds its headings
+      p.rows += book ? Math.max(0, tags(/<row[ >]/) - tags('<sheetData')) : Math.round(Math.max(0, rowsIn(table) - 1) * Math.max(1, f.size / (5 << 20)));
+      return date(p, 'sheet', f.lastModified);
     }
+    if (kind === 'caption') return void p.captions++;
     if (kind === 'document') {
       if (type === 'txt' && isPeople(text(await bytes(f, 0, 5 << 20)))) return void p.people.push(name);
       p.papers[PAPER[type]] = (p.papers[PAPER[type]] ?? 0) + 1; return date(p, 'document', f.lastModified);
@@ -494,7 +525,8 @@ async function take(entry, path, p, code) {
       when = info.date;
       if (kind === 'design') p.design++; else {
         p.image.n++;
-        if (kind === 'raw') p.image.raw++;
+        if (kind === 'raw') p.image.raw++; else if (!info.size) p.image.unknown++;
+        if (kind === 'raw' || info.date || info.worded) p.image.detailed++;
         if (info.size) {
           const size = info.size.sort((a, b) => b - a).join(' × ');
           p.image.sizes[size] = (p.image.sizes[size] ?? 0) + 1;
@@ -506,6 +538,7 @@ async function take(entry, path, p, code) {
       if (info.ai) return void p.made.push(name);
       p.video.n++; p.video.secs += info.secs; when = info.date;
       if (!info.secs) p.video.unknown++;
+      if (info.wide >= 1920) p.video.hd += info.secs;
       if (info.wide >= 3840) p.video.uhd += info.secs;
     } else if (kind === 'audio') {
       const info = type === 'm4a' ? await film(f) : { secs: type === 'wav' ? await sound(f) : 0, ai: AI_INSIDE.test(latin(await bytes(f, 0, 65536))) };
@@ -523,7 +556,7 @@ async function takeCode(f, name, type, p, inCode) {
   const s = text(await bytes(f));
   if (settings ? SETTING.test(s) || KEYS.some(k => k.test(s)) : KEYS.some(k => k.test(s))) p.keys.push(name);
   if (!LANG[type] || /\.min\.\w+$/.test(name)) return;
-  p.code[LANG[type]] = (p.code[LANG[type]] ?? 0) + (s ? s.split('\n').length - s.endsWith('\n') : 0);
+  p.code[LANG[type]] = (p.code[LANG[type]] ?? 0) + rowsIn(s);
   if (!inCode || !p.repos.length) date(p, 'code', f.lastModified);
 }
 
@@ -583,42 +616,115 @@ function notes(p) {
   return out;
 }
 
-function answers(list, rights) {
+/* The form at aribase.com/sell, as it was on 29 December 2026. It asks for an amount and three yes, partly or no answers for each kind of work.
+   Here an empty answer means that only the person filling it in can know. */
+const AMOUNTS = {
+  lines: [[5e3, 'Under 5,000'], [2e4, '5,000 to 20,000'], [5e4, '20,000 to 50,000'], [15e4, '50,000 to 150,000'], [1e6, '150,000 to 1 million'], [Infinity, 'Over 1 million']],
+  repos: [[2, '1'], [6, '2 to 5'], [21, '6 to 20'], [101, '21 to 100'], [Infinity, 'Over 100']],
+  documents: [[250, 'Under 250'], [1e3, '250 to 1,000'], [5e3, '1,000 to 5,000'], [25e3, '5,000 to 25,000'], [1e5, '25,000 to 100,000'], [Infinity, 'Over 100,000']],
+  images: [[2500, 'Under 2,500'], [1e4, '2,500 to 10,000'], [5e4, '10,000 to 50,000'], [25e4, '50,000 to 250,000'], [1e6, '250,000 to 1 million'], [Infinity, 'Over 1 million']],
+  hours: [[25, 'Under 25'], [100, '25 to 100'], [300, '100 to 300'], [1e3, '300 to 1,000'], [5e3, '1,000 to 5,000'], [Infinity, 'Over 5,000']],
+  rows: [[1e6, 'Under 1 million'], [1e7, '1 million to 10 million'], [1e8, '10 million to 100 million'], [1e9, '100 million to 1 billion'], [1e10, '1 billion to 10 billion'], [Infinity, 'Over 10 billion']],
+};
+const amount = (of, n) => n ? AMOUNTS[of].find(([under]) => n < under)[1] : '';
+const about = n => n && `about ${count(Number(n.toPrecision(3)), 'row')}`; // long tables are only counted in part
+const verdict = (good, bad, unsure) => good && bad > 0 ? 'Partly' : unsure ? '' : good ? 'Yes' : 'No';
+
+function questions(list) { // [question, answer, detail] for each kind of work on offer
+  const add = fn => sum(list, fn), out = [];
+  const hours = (secs, unknown) => ['Hours', amount('hours', secs / 3600), [secs && length(secs), unknown && `${count(unknown, 'file')} with no readable length`].filter(Boolean).join(', ')];
+  const captions = (ask, found, n) => [ask, found && verdict(found, n - found), found && count(found, 'caption file')];
+
+  const coded = list.filter(p => lines(p) || p.repos.length), gaps = coded.filter(p => !p.repos.length || p.repos.some(r => r.shallow || r.broken)).length;
+  const commits = add(p => repos(p, 'commits')), held = add(p => p.repos.length), seen = add(p => repos(p, 'reviewed'));
+  if (coded.length) out.push(['Code Repositories', [
+    ['Lines of code', amount('lines', add(lines)), add(lines) && count(add(lines), 'line')],
+    ['Repositories', amount('repos', held) || 'None with history', held > 1 && num(held)],
+    ['Commit history intact?', verdict(commits, gaps), commits && count(commits, 'commit') + (gaps ? `, missing or cut short in ${count(gaps, 'project')}` : '')],
+    ['Issues, reviews or design documents?', '', seen && `${count(seen, 'commit mentions', 'commits mention')} a pull request or issue`],
+    ['Production code with real users?', '']]]);
+
+  const written = add(papers), pdf = add(p => p.papers.PDF ?? 0);
+  if (written) out.push(['Documents & Knowledge', [
+    ['How many', amount('documents', written), count(written, 'document')],
+    ['Original work by your team?', ''],
+    ['Dates, authors or other metadata?', 'Yes', 'dates and file types'],
+    ['Original files, not scans?', verdict(written - pdf, 0, pdf), pdf && `check ${count(pdf, 'PDF')}`]]]);
+
+  const n = add(p => p.image.n), layered = add(p => p.design), all = n + layered, detailed = add(p => p.image.detailed), unmeasured = add(p => p.image.unknown);
+  const sharp = add(p => p.image.raw + p.image.big) + layered;
+  if (all) out.push(['Images', [
+    ['How many', amount('images', all), [n && count(n, 'image'), layered && count(layered, 'design file')].filter(Boolean).join(', ')],
+    ['Captions, labels or other metadata?', n && verdict(detailed, n - detailed), detailed && `${count(detailed, 'image holds', 'images hold')} a date taken or captions`],
+    ['Original, high-resolution files?', verdict(sharp, all - sharp - unmeasured, unmeasured),
+      `${num(sharp)} of ${num(all)} RAW, layered or at least 4 megapixels${unmeasured ? `, ${num(unmeasured)} could not be measured` : ''}`],
+    ['Releases for people and property?', '']]]);
+
+  const heard = add(p => p.audio.n);
+  if (heard) out.push(['Audio & Speech', [
+    hours(add(p => p.audio.secs), add(p => p.audio.unknown)),
+    captions('Transcripts?', sum(list.filter(p => !p.video.n), p => p.captions), heard),
+    ['Clean recording quality?', ''],
+    ['Consent from the speakers?', '']]]);
+
+  const clips = add(p => p.video.n), secs = add(p => p.video.secs), hd = add(p => p.video.hd), unread = add(p => p.video.unknown);
+  if (clips || add(p => p.edits)) out.push(['Video', [
+    hours(secs, unread),
+    ['Original and high resolution?', secs && verdict(hd, secs - hd, unread), hd && `${length(hd)} in HD or better`],
+    captions('Captions, transcripts or shot logs?', sum(list.filter(p => p.video.n), p => p.captions), clips),
+    ['Releases for people?', '']]]);
+
+  const table = add(p => p.rows);
+  if (add(p => p.sheets)) out.push(['Structured & Financial', [
+    ['Rows', amount('rows', table), about(table)],
+    ['Years of history', ''],
+    ['Continuous, without gaps?', ''],
+    ['Fields documented?', ''],
+    ['Collected by your company?', '']]]);
+  return out;
+}
+
+function describe(list, rights) { // for the box “What do you hold?”, which takes 1,500 characters
   if (!list.length) return 'Nothing to submit yet. Say who can license each project above.';
-  const add = fn => sum(list, fn), when = kind => { const s = span(list.map(p => p.when[kind])); return s ? range(s) : '[from when to when]'; };
-  const own = list.filter(p => rights[p.name] === 'own').length, agreed = list.length - own, out = [];
-  out.push(`RIGHTS\n${[own && `${count(own, 'project')} we made and own`, agreed && `${count(agreed, 'client project')} with the client’s written agreement`].filter(Boolean).join(', ')}.`);
-  if (add(lines) || add(p => p.repos.length)) {
-    const all = merge(list, p => p.code), whole = total(all.map(x => x[1])) || 1, commits = add(p => repos(p, 'commits')), seen = add(p => repos(p, 'reviewed')), ai = add(p => repos(p, 'ai'));
-    out.push(['CODE', `Repositories: ${commits ? num(add(p => p.repos.length)) : 'none with history'}`,
-      `Languages: ${all.filter(x => x[1] / whole >= .01).slice(0, 6).map(([k, n]) => `${k} ${Math.round(n / whole * 100)}%`).join(', ') || '[which languages]'} (${count(add(lines), 'line')})`,
-      `Years of history: ${when('code')}${commits ? `, ${count(commits, 'commit')} by ${count(add(p => repos(p, 'people')), 'person', 'people')}` : ''}`,
-      `Issues and reviews: ${seen ? `${count(seen, 'commit refers', 'commits refer')} to a pull request or issue. ` : ''}[say if you still have the issues and code reviews]`,
-      ai && `AI help: ${Math.max(1, Math.round(ai / commits * 100))}% of commits are marked as written with AI tools`].filter(Boolean).join('\n'));
-  }
-  if (add(papers)) out.push(['DOCUMENTS',
-    `Document types: ${merge(list, p => p.papers).map(([k, n]) => k === 'presentation' ? count(n, k) : k === 'text' ? count(n, 'text file') : `${num(n)} ${k}`).join(', ')}`,
-    'Languages: [which languages]', `Date range: ${when('document')}`, 'Metadata: [what is recorded, such as author, client or project]'].join('\n'));
-  if (add(p => p.image.n) || add(p => p.design)) {
-    const n = add(p => p.image.n), raw = add(p => p.image.raw), size = merge(list, p => p.image.sizes)[0], big = add(p => p.image.big);
-    out.push(['IMAGES', `What: ${[n && count(n, 'image') + (raw ? `, of which ${num(raw)} RAW camera originals` : ''), add(p => p.design) && count(add(p => p.design), 'layered design file')].filter(Boolean).join(', and ')}`,
-      'Subjects: [what they show]', `Resolution: ${size ? `most often ${size[0]}, ${num(big)} at 4 megapixels or more` : '[width × height]'}`,
-      'Labels or captions: [yes or no]', `Date range: ${when('image')}`, 'Releases for recognisable people or property: [yes, no, or for which shoots]'].join('\n'));
-  }
-  if (add(p => p.audio.n)) out.push(['AUDIO AND SPEECH', `What: ${clips(add(p => p.audio.n), add(p => p.audio.secs), add(p => p.audio.unknown))}`,
-    'Languages and accents: [which ones]', 'Recording setting: [studio, phone, on location]', 'Transcripts: [yes or no]', `Date range: ${when('audio')}`].join('\n'));
-  if (add(p => p.video.n) || add(p => p.edits)) {
-    const uhd = add(p => p.video.uhd);
-    out.push(['VIDEO', `What: ${[add(p => p.video.n) && clips(add(p => p.video.n), add(p => p.video.secs), add(p => p.video.unknown)) + (uhd ? `, ${length(uhd)} in 4K` : ''),
-      add(p => p.edits) && count(add(p => p.edits), 'edit project')].filter(Boolean).join(', and ')}`,
-      'Subjects: [what was filmed]', `Date range: ${when('video')}`, 'Releases for recognisable people or property: [yes, no, or for which shoots]'].join('\n'));
-  }
-  if (add(p => p.sheets)) out.push(['STRUCTURED DATA', `What: ${count(add(p => p.sheets), 'spreadsheet')}, such as [campaign results, budgets]`, `Date range: ${when('sheet')}`].join('\n'));
+  const add = fn => sum(list, fn), out = [];
+  const dates = kind => { const s = span(list.map(p => p.when[kind])); return s && range(s); };
+  const say = (title, facts, ...more) => out.push(`${title}: ${facts.filter(Boolean).join(', ')}. ${more.filter(Boolean).join(' ')}`.trim());
+  const files = (n, secs, unknown) => count(n, 'file') + (secs ? `, ${length(secs)}` : '') + (unknown ? ` (${count(unknown, 'file has', 'files have')} no readable length)` : '');
+
+  const own = list.filter(p => rights[p.name] === 'own').length, agreed = list.length - own;
+  say('Rights', [own && `${count(own, 'project')} we made and own`, agreed && `${count(agreed, 'client project')} with the client’s written agreement`]);
+
+  const all = merge(list, p => p.code), whole = add(lines) || 1, commits = add(p => repos(p, 'commits')), people = add(p => repos(p, 'people'));
+  const seen = add(p => repos(p, 'reviewed')), ai = add(p => repos(p, 'ai'));
+  if (all.length || commits) say('Code', [...all.filter(x => x[1] / whole >= .05).slice(0, 4).map(([k, n]) => `${k} ${Math.round(n / whole * 100)}%`),
+    commits ? count(commits, 'commit') + (people ? ` by ${count(people, 'person', 'people')}` : '') : 'without commit history', dates('code')],
+    seen && `${count(seen, 'commit mentions', 'commits mention')} a pull request or issue.`,
+    ai && `${Math.max(1, Math.round(ai / commits * 100))}% of commits are marked as written with AI tools.`,
+    '[What it does, who used it, any issues and reviews you still have]');
+
+  if (add(papers)) say('Documents', [...merge(list, p => p.papers).map(([kind, n]) => count(n, kind)), dates('document')],
+    '[What they are, such as briefs or scripts, and the languages]');
+
+  const raw = add(p => p.image.raw), rest = add(p => p.image.n) - raw, layered = add(p => p.design), sizes = merge(list, p => p.image.sizes);
+  if (raw + rest + layered) say('Images', [raw && count(raw, 'RAW camera original'), rest && count(rest, raw ? 'other image' : 'image'),
+    sizes.length && (sizes.length > 1 ? 'most often ' : '') + sizes[0][0], layered && count(layered, 'layered design file'), dates('image')], '[What they show, any captions]');
+
+  if (add(p => p.audio.n)) say('Audio', [files(add(p => p.audio.n), add(p => p.audio.secs), add(p => p.audio.unknown)), dates('audio')], '[Languages, where it was recorded, any transcripts]');
+
+  const uhd = add(p => p.video.uhd), edits = add(p => p.edits);
+  if (add(p => p.video.n) || edits) say('Video', [add(p => p.video.n) && files(add(p => p.video.n), add(p => p.video.secs), add(p => p.video.unknown)), uhd && `${length(uhd)} in 4K`,
+    edits && count(edits, 'edit project'), dates('video')], '[What was filmed, any scripts or shot lists]');
+
+  if (add(p => p.sheets)) say('Spreadsheets', [count(add(p => p.sheets), 'file'), about(add(p => p.rows)), dates('sheet')], '[What the rows describe, how often they update]');
+
+  // Aribase asks agencies for work that is still linked to its briefs, feedback and results.
+  const linked = list.filter(p => (p.image.n || p.design || p.video.n || p.edits) && (papers(p) || p.sheets)).length;
+  if (linked) say('Context', [`in ${count(linked, 'project')}, documents or spreadsheets sit with the photos, video or designs`], '[Are they briefs, feedback or results?]');
+
   const left = [[add(p => p.stock.n), 'stock file'], [add(p => p.made.n), 'AI-made file'], [add(p => p.people.n), 'contact list'], [add(p => p.keys.n), 'file with passwords or keys', 'files with passwords or keys']].filter(x => x[0]);
-  if (left.length) out.push(`LEFT OUT\n${left.map(x => count(...x)).join(', ')}.`);
+  if (left.length) say('Left out', left.map(x => count(...x)));
   return out.join('\n\n');
 }
-const clips = (n, secs, unknown) => count(n, 'file') + (secs ? `, ${length(secs)}` : '') + (unknown ? ` (${count(unknown, 'file has', 'files have')} no readable length)` : '');
 
 /* ---------- the example shown before the first scan ---------- */
 
@@ -629,13 +735,13 @@ const EXAMPLE = {
   projects: [
     like('Booking app', { when: { code: [day('2021-03-08'), day('2026-11-20')] }, code: { TypeScript: 41200, PHP: 16800, CSS: 5900 }, keys: { n: 1, some: ['server/.env'] },
       repos: [repo({ commits: 1312, people: 5, ai: 92, reviewed: 214 })] }),
-    like('Client leads', { when: { sheet: [day('2024-02-01'), day('2026-10-12')] }, sheets: 2, people: { n: 3, some: ['expo-2025.xlsx', 'newsletter.csv', 'spring-form.csv'] } }),
+    like('Client leads', { when: { sheet: [day('2024-02-01'), day('2026-10-12')] }, sheets: 2, rows: 940, people: { n: 3, some: ['expo-2025.xlsx', 'newsletter.csv', 'spring-form.csv'] } }),
     like('Harbour Café launch', { when: { video: [day('2022-04-11'), day('2023-06-30')], image: [day('2022-04-11'), day('2023-06-30')], document: [day('2022-02-02'), day('2023-06-30')] },
-      video: { n: 38, secs: 12240, uhd: 9100, unknown: 0 }, edits: 6, image: { n: 412, raw: 380, big: 412, sizes: { '6000 × 4000': 396, '4096 × 2160': 16 } }, design: 22, papers: { PDF: 9, presentation: 5 }, stock: { n: 18, some: ['music/artlist_1187.wav', 'music/artlist_2203.wav', 'web/shutterstock_19482.jpg'] } }),
+      video: { n: 38, secs: 12240, hd: 12240, uhd: 9100, unknown: 0 }, edits: 6, captions: 4, image: { n: 412, raw: 380, big: 32, unknown: 0, detailed: 412, sizes: { '6000 × 4000': 32 } }, design: 22, papers: { PDF: 9, presentation: 5 }, stock: { n: 18, some: ['music/artlist_1187.wav', 'music/artlist_2203.wav', 'web/shutterstock_19482.jpg'] } }),
     like('Northside Dental ads', { when: { image: [day('2023-09-04'), day('2025-05-16')], video: [day('2024-01-15'), day('2025-05-16')], sheet: [day('2024-03-01'), day('2025-05-16')] },
-      image: { n: 140, raw: 0, big: 96, sizes: { '5472 × 3648': 96, '1080 × 1080': 44 } }, design: 86, video: { n: 12, secs: 2160, uhd: 0, unknown: 0 }, sheets: 12, made: { n: 31, some: ['midjourney_smile_01.png', 'midjourney_smile_02.png', 'posters/ai-generated-3.png'] } }),
-    like('Studio shoots', { when: { video: [day('2018-06-02'), day('2026-12-05')], image: [day('2018-06-02'), day('2026-12-05')] }, video: { n: 214, secs: 40320, uhd: 21960, unknown: 0 }, edits: 31,
-      image: { n: 2310, raw: 1960, big: 2310, sizes: { '6000 × 4000': 2102, '8256 × 5504': 208 } } }),
+      image: { n: 140, raw: 0, big: 96, unknown: 0, detailed: 96, sizes: { '5472 × 3648': 96, '1080 × 1080': 44 } }, design: 86, video: { n: 12, secs: 2160, hd: 2160, uhd: 0, unknown: 0 }, sheets: 12, rows: 4300, made: { n: 31, some: ['midjourney_smile_01.png', 'midjourney_smile_02.png', 'posters/ai-generated-3.png'] } }),
+    like('Studio shoots', { when: { video: [day('2018-06-02'), day('2026-12-05')], image: [day('2018-06-02'), day('2026-12-05')] }, video: { n: 214, secs: 40320, hd: 40320, uhd: 21960, unknown: 0 }, edits: 31, captions: 18,
+      image: { n: 2310, raw: 1960, big: 350, unknown: 0, detailed: 2310, sizes: { '6000 × 4000': 310, '8256 × 5504': 40 } } }),
     like('Theme starter', { when: { code: [day('2019-01-10'), day('2025-08-01')] }, code: { PHP: 22400, JavaScript: 8800 }, repos: [repo({ commits: 2140, people: 148, reviewed: 610, licence: 'MIT' })] }),
   ],
 };
@@ -669,14 +775,18 @@ function tally() {
   const have = found(ready).filter(s => !/lines? of code|edit project/.test(s));
   $('ready').innerHTML = !offer.length ? '' : (ready.length ? `Ready to submit: ${esc((have.length ? have : found(ready)).map(s => s.replaceAll(' ', '\u00a0')).join(', '))}` : 'Nothing is ready to submit yet')
     + `<small>${[open && `${count(open, 'project needs', 'projects need')} your answer.`, ask && `${count(ask, 'project is', 'projects are')} waiting for a client’s yes.`].filter(Boolean).join(' ') || 'Every project has an answer.'}</small>`;
-  $('answers').textContent = answers(ready, now.rights);
+  $('picks').innerHTML = questions(ready).map(([kind, asked]) => `<section><h3>${esc(kind)}</h3><dl>${asked.map(([ask, say, detail]) =>
+    `<div><dt>${esc(ask)}</dt><dd${say ? '' : ' class="you"'}>${esc(say || 'Only you know')}${detail ? ` <small>${esc(detail)}</small>` : ''}</dd></div>`).join('')}</dl></section>`).join('');
+  $('answers').textContent = describe(ready, now.rights);
+  for (const id of ['how', 'hold', 'room']) $(id).hidden = !ready.length;
+  $('room').textContent = `${num($('answers').textContent.length)} characters. The box takes 1,500.`;
   $('copy').disabled = !ready.length;
 }
 
 const status = (state, line) => { $('status').dataset.state = state; $('status').setAttribute('aria-busy', state === 'busy'); $('status').textContent = line; };
 const shown = () => now.top ? now.line : 'Example results from a made-up agency. Choose your folder to see your own.';
 // Kept in this browser tab only, so a refresh does not lose the scan.
-const keep = () => { try { sessionStorage.setItem('asset-finder', JSON.stringify(now)); } catch { /* private window or too big: nothing to keep */ } };
+const keep = () => { try { sessionStorage.setItem('asset-finder-2', JSON.stringify(now)); } catch { /* private window or too big: nothing to keep */ } };
 
 async function run(top) {
   halt = false;
@@ -718,10 +828,10 @@ $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('answers').textContent); }
   catch { getSelection().selectAllChildren($('answers')); said = 'Selected: press Ctrl+C or ⌘C'; }
   $('copy').textContent = said;
-  setTimeout(() => { $('copy').textContent = 'Copy the answers'; }, 2500);
+  setTimeout(() => { $('copy').textContent = 'Copy the description'; }, 2500);
 });
 
-try { now = JSON.parse(sessionStorage.getItem('asset-finder')) ?? now; } catch { /* nothing kept */ }
+try { now = JSON.parse(sessionStorage.getItem('asset-finder-2')) ?? now; } catch { /* nothing kept */ }
 draw();
 status(now.top ? 'done' : 'example', shown());
 }

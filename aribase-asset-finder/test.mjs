@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { deflateSync, crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +93,7 @@ const commitCount = dir => Number(git(dir, 'rev-list', '--count', '--branches', 
 
 async function open(url = 'file://' + PAGE) {
   const page = await browser.newPage();
+  page.setDefaultTimeout(5_000); // a missing part of the page should fail fast
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   await page.goto(url);
@@ -111,6 +112,8 @@ const row = (page, name) => page.locator('#rows > li').filter({ has: page.getByR
 const says = async (page, name) => (await row(page, name).innerText()).replace(/\s+/g, ' ');
 const answer = (page, name, choice) => row(page, name).getByRole('combobox').selectOption({ label: choice });
 const form = page => page.locator('#answers').innerText();
+const pick = async (page, group, question) => (await page.locator('#picks section').filter({ has: page.getByRole('heading', { name: group, exact: true }) })
+  .locator('dl > div').filter({ hasText: question }).locator('dd').innerText()).replace(/\s+/g, ' ');
 const OURS = 'We made it and own it', AGREED = 'Client’s, and they agreed in writing', NOT_ASKED = 'Client’s, not asked yet', NOT_OURS = 'Not ours to license';
 
 describe('asset finder', { concurrency: 4 }, () => {
@@ -212,8 +215,8 @@ test('commit history matches git across packed, delta-compressed and loose commi
   const text = await says(page, 'Booking app');
   assert.match(text, /3,002 commits/);
   await answer(page, 'Booking app', OURS);
-  assert.match(await form(page), /January 2016 to .*3,002 commits by 3 people/);
-  assert.match(await form(page), /1 commit refers to a pull request or issue/);
+  assert.match(await form(page), /3,002 commits by 3 people, January 2016 to /);
+  assert.match(await form(page), /1 commit mentions a pull request or issue/);
 });
 
 test('a long history is read once, not again for every commit', async () => {
@@ -302,7 +305,7 @@ test('stock files and AI-made files are left out of what you offer', async () =>
   assert.match(text, /2 stock files left out/);
   assert.match(text, /2 AI-made files left out/);
   await answer(page, 'Campaign', OURS);
-  assert.match(await form(page), /LEFT OUT[\s\S]*2 stock files[\s\S]*2 AI-made files/);
+  assert.match(await form(page), /Left out: 2 stock files, 2 AI-made files/);
 });
 
 test('AI-made videos and sound are found by the marks inside them, whatever they are called', async () => {
@@ -374,13 +377,119 @@ test('nothing is offered until you say who can license it', async () => {
   put('rights/Waiting/c.png', png(3000, 2000));
   put('rights/Theirs/d.png', png(3000, 2000));
   const page = await scan('rights');
-  assert.doesNotMatch(await form(page), /IMAGES/);
+  assert.match(await form(page), /nothing to submit yet/i);
+  assert.equal(await page.locator('#picks section').count(), 0);
+  assert.ok(await page.locator('#hold').isHidden(), 'there is nothing to paste yet');
   await answer(page, 'Ours', OURS);
   assert.match(await form(page), /1 image\b/);
   await answer(page, 'Agreed', AGREED);
   await answer(page, 'Waiting', NOT_ASKED);
   await answer(page, 'Theirs', NOT_OURS);
   assert.match(await form(page), /2 images/);
+});
+
+// ---------- the answers for the form ----------
+
+test('the answers use the amounts and questions of the form, and answer only what the files can prove', async () => {
+  const shot = '2021-05-14T10:00:00Z';
+  commits('form/App', daily(40, '2022-01-01', i => i ? {} : { message: 'Add the calendar (#12)' }));
+  put('form/App/src/big.js', 'x\n'.repeat(20_000));
+  video('form/Shoot/wide.mp4', { seconds: 1200, size: '1920x1080', shot });
+  video('form/Shoot/small.mp4', { seconds: 1200, size: '640x360', shot });
+  put('form/Shoot/wide.srt', '1\n00:00:01,000 --> 00:00:02,000\nHello\n');
+  jpeg('form/Shoot/still.jpg', '6000x4000', '2021:05:14 09:30:00');
+  put('form/Shoot/web.png', png(640, 480));
+  put('form/Shoot/camera.cr2', 'x');
+  put('form/Shoot/captioned.png', png(640, 480, 'XML:com.adobe.xmp\0<x:xmpmeta><dc:subject><rdf:Bag><rdf:li>cafe</rdf:li></rdf:Bag></dc:subject></x:xmpmeta>'));
+  put('form/Results/spend.csv', 'day,spend\n' + '1,20\n'.repeat(120));
+  put('form source/xl/worksheets/sheet1.xml', '<worksheet><sheetData>' + '<row r="1"><c><v>1</v></c></row>'.repeat(31) + '</sheetData></worksheet>');
+  execFileSync('python3', ['-m', 'zipfile', '-c', join(work, 'form/Results/clicks.xlsx'), join(work, 'form source/xl')]);
+  put('form/Results/plan.docx', 'x');
+  const page = await scan('form');
+  for (const name of ['App', 'Shoot', 'Results']) await answer(page, name, OURS);
+  const expected = {
+    'Code Repositories': { 'Lines of code': /^20,000 to 50,000 20,001 lines$/, 'Repositories': /^1$/, 'Commit history intact?': /^Yes 40 commits$/, 'Issues, reviews': /^Only you know 1 commit mentions/, 'real users': /^Only you know$/ },
+    'Documents & Knowledge': { 'How many': /^Under 250 1 document$/, 'your team': /^Only you know$/, 'metadata': /^Yes dates and file types$/, 'not scans': /^Yes$/ },
+    'Images': { 'How many': /^Under 2,500 4 images$/, 'metadata': /^Partly 3 images hold/, 'high-resolution': /^Partly 2 of 4/, 'Releases': /^Only you know$/ },
+    'Video': { 'Hours': /^Under 25 40 minutes$/, 'high resolution': /^Partly 20 minutes in HD/, 'Captions': /^Partly 1 caption file$/, 'Releases': /^Only you know$/ },
+    'Structured & Financial': { 'Rows': /^Under 1 million about 150 rows$/, 'gaps': /^Only you know$/ },
+  };
+  for (const [group, questions] of Object.entries(expected)) for (const [question, says] of Object.entries(questions)) assert.match(await pick(page, group, question), says, `${group}: ${question}`);
+  assert.equal(await page.locator('#picks section').count(), 5);
+});
+
+test('phone photos are measured, and a photo that cannot be measured is not judged', async () => {
+  mkdirSync(join(work, 'phone/Shoot'), { recursive: true }); // AVIF and the iPhone's HEIC share one container
+  ffmpeg('-f', 'lavfi', '-i', 'color=gray:size=4032x3024', '-frames:v', '1', '-c:v', 'libaom-av1', '-cpu-used', '8', '-still-picture', '1', join(work, 'phone/Shoot/one.avif'));
+  appendFileSync(join(work, 'phone/Shoot/one.avif'), Buffer.from('\0\0\0\x14ispe\0\0\0\0\0\0\0\xa0\0\0\0\x78', 'latin1')); // phones list a thumbnail as well
+  const page = await scan('phone'), sharp = () => pick(page, 'Images', 'high-resolution');
+  await answer(page, 'Shoot', OURS);
+  assert.match(await form(page), /4032 × 3024/);
+  assert.match(await sharp(), /^Yes/);
+  put('phone/Shoot/two.bmp', 'x');
+  await scan('phone', page);
+  assert.match(await sharp(), /^Only you know .*1 could not be measured/);
+});
+
+test('footage that cannot be measured is not judged either', async () => {
+  put('camera/Shoot/card.mxf', 'x');
+  const page = await scan('camera');
+  await answer(page, 'Shoot', OURS);
+  assert.match(await pick(page, 'Video', 'Hours'), /^Only you know 1 file/);
+  assert.match(await pick(page, 'Video', 'high resolution'), /^Only you know$/);
+});
+
+test('a very long spreadsheet is estimated from its first part', async () => {
+  put('rows/Results/clicks.csv', 'day,spend\n' + '1,20\n'.repeat(2_500_000));
+  const page = await scan('rows');
+  await answer(page, 'Results', OURS);
+  assert.match(await pick(page, 'Structured & Financial', 'Rows'), /^1 million to 10 million about 2,500,000 rows$/);
+});
+
+test('documents and results kept with the creative work are pointed out', async () => {
+  put('together/Cafe/photo.png', png(3000, 2000));
+  put('together/Cafe/brief.docx', 'x');
+  put('together/Photos only/photo.png', png(3000, 2000));
+  put('together/Papers only/plan.docx', 'x');
+  const page = await scan('together');
+  for (const name of ['Cafe', 'Photos only', 'Papers only']) await answer(page, name, OURS);
+  assert.match(await form(page), /Context: in 1 project, documents or spreadsheets sit with/);
+  assert.match(await form(page), /Documents: 2 Word files, /);
+});
+
+test('commit history is only called intact when all of it is there', async () => {
+  commits('intact/Full', daily(40, '2022-01-01'));
+  put('intact/Latest only/index.html', '<h1>Hi</h1>\n');
+  execFileSync('git', ['clone', '-q', '--depth', '5', 'file://' + join(work, 'intact/Full'), join(work, 'intact/Cut short')]);
+  const page = await scan('intact'), intact = () => pick(page, 'Code Repositories', 'Commit history intact?');
+  await answer(page, 'Full', OURS);
+  assert.match(await intact(), /^Yes 40 commits$/);
+  await answer(page, 'Cut short', OURS);
+  assert.match(await intact(), /^Partly 45 commits, missing or cut short in 1 project$/);
+  assert.match(await pick(page, 'Code Repositories', 'Repositories'), /^2 to 5 2$/);
+  await answer(page, 'Latest only', OURS);
+  await answer(page, 'Cut short', NOT_OURS);
+  assert.match(await intact(), /^Partly 40 commits, missing or cut short in 1 project$/);
+  await answer(page, 'Full', NOT_OURS);
+  assert.match(await intact(), /^No$/);
+});
+
+test('the description fits the form’s 1,500 characters even when everything is offered', async () => {
+  commits('all/Work/app', daily(60, '2016-01-04', i => i < 9 ? { message: `Add page (#${i})\n\nCo-Authored-By: Claude <noreply@anthropic.com>` } : {}));
+  for (const type of ['ts', 'php', 'css', 'html', 'py', 'sql', 'vue']) put(`all/Work/app/src/page.${type}`, 'line\n'.repeat(900));
+  put('all/Work/app/.env', 'API_KEY=value\n');
+  for (const f of ['a.docx', 'b.pdf', 'c.pptx', 'd.txt', 'logo.psd', 'cut.prproj', 'song.mp3', 'raw.cr2', 'midjourney_1.png', 'shutterstock_1.png']) put(`all/Work/files/${f}`, 'x');
+  put('all/Work/files/photo.png', png(6000, 4000));
+  put('all/Work/files/spend.csv', 'day,spend\n1,20\n');
+  put('all/Work/files/leads.csv', 'name,email\n' + Array.from({ length: 30 }, (_, i) => `P${i},p${i}@mail.test`).join('\n'));
+  video('all/Work/files/film.mp4', { seconds: 5400, size: '3840x2160', shot: '2021-05-14T10:00:00Z' });
+  const page = await scan('all');
+  await answer(page, 'Work', AGREED);
+  const text = await form(page);
+  for (const part of ['Rights:', 'Code:', 'Documents:', 'Images:', 'Audio:', 'Video:', 'Spreadsheets:', 'Context:', 'Left out:']) assert.ok(text.includes(part), part);
+  assert.ok(text.length < 1300, `${text.length} characters leaves too little room for bigger numbers and your own words`);
+  assert.match(await pick(page, 'Documents & Knowledge', 'not scans'), /^Only you know check 1 PDF$/);
+  assert.match(await page.locator('#room').innerText(), new RegExp(`${text.length.toLocaleString('en')} characters.*1,500`));
 });
 
 test('your scan and answers survive a page refresh', async () => {
@@ -400,7 +509,7 @@ test('a second scan replaces the first one and its answers', async () => {
   await answer(page, 'Same name', OURS);
   await scan('second', page);
   assert.match(await says(page, 'Same name'), /1 document\b/);
-  assert.doesNotMatch(await form(page), /DOCUMENTS/);
+  assert.match(await form(page), /nothing to submit yet/i);
 });
 
 test('scanning the same folder again keeps your answers', async () => {
